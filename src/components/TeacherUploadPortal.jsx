@@ -1211,4 +1211,207 @@ const TeacherUploadPortal = () => {
       {/* TAB 2: CLASS MARK SHEET */}
       {activeTab === 'report' && (
         <div>
-          <div className="no-print" style={{ display: 'flex', gap: '12px', marginBottom: '20
+          <div className="no-print" style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
+            <button
+              onClick={handleFetchClassReport}
+              disabled={reportLoading}
+              style={{ padding: '10px 22px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: reportLoading ? 'not-allowed' : 'pointer' }}
+            >
+              {reportLoading ? 'Loading Sheet...' : 'View Class Mark Sheet 🔍'}
+            </button>
+          </div>
+
+          {reportError && (
+            <div className="no-print" style={{ padding: '12px', backgroundColor: '#fef2f2', border: '1.5px solid #fecaca', borderRadius: '8px', color: '#b91c1c', fontSize: '0.9rem', fontWeight: '600' }}>
+              {reportError}
+            </div>
+          )}
+
+          {reportRows.length > 0 && (
+            <div id="report-sheet">
+              <div style={{ textAlign: 'center', marginBottom: '16px' }}>
+                <h2 style={{ margin: '0 0 4px 0', fontSize: '1.45rem', color: '#0f172a', fontWeight: '800' }}>
+                  ලකුණු වාර්තාව - ශ්‍රේණිය {grade.replace('Grade ', '')}_{classSection} ({term})
+                </h2>
+              </div>
+
+              <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                <input
+                  type="text"
+                  placeholder="🔍 නම හෝ ඇතුළත් අංකයෙන් සොයන්න..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  style={{ width: '320px', padding: '8px 12px', borderRadius: '6px', border: '1.5px solid #cbd5e1', fontSize: '0.85rem', color: '#0f172a', backgroundColor: '#fff', outline: 'none' }}
+                />
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {reportFileUrl && (
+                    <a
+                      href={reportFileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ padding: '8px 14px', backgroundColor: '#059669', color: '#fff', borderRadius: '6px', textDecoration: 'none', fontSize: '0.82rem', fontWeight: '700' }}
+                    >
+                      Download Excel Sheet
+                    </a>
+                  )}
+                  <button
+                    onClick={handlePrint}
+                    style={{ padding: '8px 14px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: '700' }}
+                  >
+                    🖨️ Print / Save as PDF
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ overflowX: 'auto', border: '1.5px solid #cbd5e1', borderRadius: '8px', backgroundColor: '#ffffff', WebkitOverflowScrolling: 'touch' }}>
+                <table style={{ width: '100%', minWidth: '1050px', borderCollapse: 'collapse', fontSize: '0.83rem', textAlign: 'center', color: '#0f172a' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f8fafc', borderBottom: '2px solid #cbd5e1' }}>
+                      <th style={{ padding: '10px 8px', border: '1px solid #cbd5e1', color: '#0f172a', width: '85px', fontWeight: '800' }}>ඇතුළත් අංකය</th>
+                      <th style={{ padding: '10px 8px', border: '1px solid #cbd5e1', textAlign: 'left', minWidth: '140px', color: '#0f172a', fontWeight: '800' }}>නම</th>
+                      <th style={{ padding: '10px 8px', border: '1px solid #cbd5e1', width: '95px', color: '#0f172a', fontWeight: '800' }}>උපන් දිනය</th>
+                      {reportSubjectColumns.map((col) => (
+                        <th key={col} style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#0f172a', fontWeight: '800' }}>
+                          {col}
+                        </th>
+                      ))}
+                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#0f172a', backgroundColor: '#f1f5f9', width: '70px', fontWeight: '800' }}>එකතුව</th>
+                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#0f172a', backgroundColor: '#f1f5f9', width: '70px', fontWeight: '800' }}>සාමාන්‍යය</th>
+                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#1d4ed8', backgroundColor: '#eff6ff', width: '65px', fontWeight: '900' }}>ස්ථානය</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredReportRows.map((row, idx) => (
+                      <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
+                          {row['Index No'] || row.IndexNo || row.AdmissionNo || row.Index || row.athulathankaya || '-'}
+                        </td>
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', textAlign: 'left', fontWeight: '600', color: '#0f172a' }}>
+                          {row['Student Name'] || row.StudentName || row.Name || row.nama || '-'}
+                        </td>
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontSize: '0.8rem', color: '#334155' }}>
+                          {row['DOB'] || row.dob || row.dateofbirth || row.birthday || '-'}
+                        </td>
+                        {reportSubjectColumns.map((col) => {
+                          const val = row[col];
+                          return (
+                            <td key={col} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '600', color: val === 'Ab' ? '#dc2626' : '#0f172a' }}>
+                              {val !== undefined && val !== null && String(val).trim() !== '' ? String(val) : '-'}
+                            </td>
+                          );
+                        })}
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', backgroundColor: '#f8fafc', color: '#0f172a' }}>
+                          {row.__total}
+                        </td>
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', backgroundColor: '#f8fafc', color: '#0f172a' }}>
+                          {row.__avg !== '-' ? `${row.__avg}%` : '-'}
+                        </td>
+                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '900', color: '#1d4ed8', backgroundColor: '#eff6ff' }}>
+                          {row.__rank}
+                        </td>
+                      </tr>
+                    ))}
+
+                    {/* Integrated Analytics Rows */}
+                    {Object.keys(reportAnalytics).length > 0 && (
+                      <>
+                        <tr style={{ height: '14px', backgroundColor: '#e2e8f0' }}>
+                          <td colSpan={3 + reportSubjectColumns.length + 3} style={{ border: '1px solid #cbd5e1', padding: 0 }}></td>
+                        </tr>
+
+                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#dc2626' }}>
+                            40ට අඩු
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', color: '#dc2626' }}>
+                              {reportAnalytics[c]?.below40 ?? 0}
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
+                        </tr>
+
+                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#16a34a' }}>
+                            40ට වැඩි
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', color: '#16a34a' }}>
+                              {reportAnalytics[c]?.above40 ?? 0}
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
+                        </tr>
+
+                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#fef2f2' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#dc2626' }}>
+                            40ට අඩු %
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#dc2626' }}>
+                              {reportAnalytics[c]?.below40Percent ?? '0.00'}%
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#fef2f2' }}></td>
+                        </tr>
+
+                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#f0fdf4' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#16a34a' }}>
+                            40ට වැඩි %
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#16a34a' }}>
+                              {reportAnalytics[c]?.above40Percent ?? '0.00'}%
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f0fdf4' }}></td>
+                        </tr>
+
+                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#0f172a' }}>
+                            උපරිම ලකුණු
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
+                              {reportAnalytics[c]?.max ?? '0.00'}
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
+                        </tr>
+
+                        <tr style={{ backgroundColor: '#ffffff' }}>
+                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#0f172a' }}>
+                            අවම ලකුණු
+                          </td>
+                          {reportSubjectColumns.map((c) => (
+                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
+                              {reportAnalytics[c]?.min ?? '0.00'}
+                            </td>
+                          ))}
+                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
+                        </tr>
+                      </>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '60px', paddingTop: '20px', fontSize: '0.85rem', color: '#334155', fontWeight: '600' }}>
+                <div>
+                  <p style={{ margin: '0 0 10px 0' }}>පන්තිභාර ගුරුභවතාගේ නම : ..............................................</p>
+                  <p style={{ margin: 0 }}>විදුහල්පතිතුමාගේ අත්සන : ..............................................</p>
+                </div>
+                <div>
+                  <p style={{ margin: '0 0 10px 0' }}>අත්සන : ..............................................</p>
+                  <p style={{ margin: 0 }}>දිනය : ..............................................</p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default TeacherUploadPortal;
