@@ -31,7 +31,7 @@ export default function ResultsChecker() {
   // Grade anuwa expected subjects gaana (Junior = 11, O/L = 9, A/L = 3)
   const getExpectedSubjectCount = (gradeStr) => {
     const num = parseInt(String(gradeStr).replace(/\D/g, ''), 10);
-    if (num >= 6 && num <= 9) return 11;
+    if (num >= 6 && num <= 9) return 13;
     if (num >= 10 && num <= 11) return 9;
     if (num >= 12 && num <= 13) return 3;
     return 9;
