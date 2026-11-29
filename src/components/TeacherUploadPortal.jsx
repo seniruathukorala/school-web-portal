@@ -6,25 +6,41 @@ const TEACHER_ACCESS_KEY = "TAXILA@TEACHER2026";
 
 const SUBJECT_CONFIG = {
   junior: {
-    core: ['Sinhala', 'Buddhism', 'Mathematics', 'Science', 'English', 'History', 'Geography', 'Civics', 'PTS', 'Health'],
-    aesthetics: ['Art', 'Music', 'Dancing', 'Drama']
+    core: ['Sinhala', 'Buddhism', 'Mathematics', 'Science', 'English', 'History', 'Geography', 'Civics', 'PTS', 'Health', 'ICT', 'Tamil'],
+    aesthetics: ['Art', 'Dancing', 'Music', 'Drama']
   },
   ol: {
     core: ['Sinhala', 'Buddhism', 'Mathematics', 'Science', 'English', 'History'],
-    basket1: ['Commerce', 'Geography', 'Civics', 'Tamil', 'French'],
-    basket2: ['Art', 'Music', 'Dancing', 'Drama', 'English Lit', 'Sinhala Lit'],
-    basket3: ['ICT', 'Agriculture', 'Health', 'Home Science', 'Technical']
+    basket1: ['Civics', 'Commerce', 'Geography'],
+    basket2: ['Art', 'Dancing', 'Music', 'Drama', 'Sinhala Lit', 'English Lit'],
+    basket3: ['ICT', 'Health', 'Home Science', 'Agriculture']
   },
   al: {
     streams: {
-      maths: ['Combined Maths', 'Physics', 'Chemistry', 'ICT'],
-      bio: ['Biology', 'Chemistry', 'Physics', 'Agri'],
-      commerce: ['Accounting', 'Business Studies', 'Economics', 'ICT'],
-      arts: ['Sinhala', 'Political Science', 'Logic', 'Geography'],
-      tech: ['Engineering Tech', 'Bio-systems Tech', 'Science for Tech', 'ICT']
-    },
-    common: ['General English', 'GIT']
+      A: ['Sinhala', 'ICT', 'Japanese', 'European History', 'Political Science', 'Geography'],
+      C: ['Business Studies', 'ICT', 'Accounting', 'Economics'],
+      T: ['Agriculture', 'ICT', 'Engineering Tech', 'Science for Tech']
+    }
   }
+};
+
+const getSectionsForGrade = (selectedGrade) => {
+  const num = parseInt(selectedGrade.replace(/\D/g, ''), 10);
+  if (num >= 6 && num <= 9) return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  if (num === 10) return ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  if (num === 11) return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  if (num === 12 || num === 13) return ['A', 'C', 'T'];
+  return ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+};
+
+const getSectionLabel = (selectedGrade, sec) => {
+  const num = parseInt(selectedGrade.replace(/\D/g, ''), 10);
+  if (num === 12 || num === 13) {
+    if (sec === 'A') return `${num}-A (Arts)`;
+    if (sec === 'C') return `${num}-C (Commerce)`;
+    if (sec === 'T') return `${num}-T (Technology)`;
+  }
+  return `Section ${sec}`;
 };
 
 const TeacherUploadPortal = () => {
@@ -38,7 +54,6 @@ const TeacherUploadPortal = () => {
   const [grade, setGrade] = useState('Grade 10');
   const [classSection, setClassSection] = useState('A');
   const [term, setTerm] = useState('Term 1');
-  const [alStream, setAlStream] = useState('maths');
 
   const [tableRows, setTableRows] = useState([]);
   const [isEditing, setIsEditing] = useState(true);
@@ -88,6 +103,16 @@ const TeacherUploadPortal = () => {
     textAlign: 'center'
   };
 
+  const availableSections = getSectionsForGrade(grade);
+
+  const handleGradeChange = (newGrade) => {
+    setGrade(newGrade);
+    const validSecs = getSectionsForGrade(newGrade);
+    if (!validSecs.includes(classSection)) {
+      setClassSection(validSecs[0]);
+    }
+  };
+
   const getGradeCategory = () => {
     const num = parseInt(grade.replace(/\D/g, ''), 10);
     if (num >= 6 && num <= 9) return 'junior';
@@ -100,7 +125,7 @@ const TeacherUploadPortal = () => {
 
   const getActiveCoreSubjects = () => {
     if (category === 'al') {
-      return [...(SUBJECT_CONFIG.al.streams[alStream] || []), ...SUBJECT_CONFIG.al.common];
+      return SUBJECT_CONFIG.al.streams[classSection] || SUBJECT_CONFIG.al.streams.A;
     }
     return SUBJECT_CONFIG[category].core;
   };
@@ -170,7 +195,7 @@ const TeacherUploadPortal = () => {
   const enrichRowsWithRankAndStats = (rows, subjectCols) => {
     if (!rows || rows.length === 0) return [];
 
-    const expectedSubjectCount = category === 'junior' ? 11 : (category === 'ol' ? 9 : 3);
+    const expectedSubjectCount = category === 'junior' ? 13 : (category === 'ol' ? 9 : 3);
 
     const calculatedRows = rows.map((row) => {
       let total = 0;
@@ -310,7 +335,6 @@ const TeacherUploadPortal = () => {
     }
   };
 
-  // Fixed mapJsonToTableRows: Mark ekak athnam witharak basket slot eka fill wena nisa overwriting wenne na
   const mapJsonToTableRows = (jsonData, isCopyingPrevTerm = false) => {
     const coreList = getActiveCoreSubjects();
 
@@ -357,14 +381,11 @@ const TeacherUploadPortal = () => {
           if (matchedCore) {
             coreMarks[matchedCore] = markVal;
           } else {
-            // Grade 6-9 Junior Aesthetics (Una subject ekata adala mark eka gannawa)
             if (category === 'junior') {
               if (markVal !== '' || !baskets.b1.sub) {
                 baskets.b1 = { sub: col, mark: markVal };
               }
-            } 
-            // Grade 10-11 O/L Baskets (Empty columns walin overwrite nowee, mark thiyena subject eka select wenawa)
-            else if (category === 'ol') {
+            } else if (category === 'ol') {
               if (b1Config.includes(cleanCol) && (markVal !== '' || !baskets.b1.sub)) {
                 baskets.b1 = { sub: col, mark: markVal };
               } else if (b2Config.includes(cleanCol) && (markVal !== '' || !baskets.b2.sub)) {
@@ -433,7 +454,7 @@ const TeacherUploadPortal = () => {
     };
 
     loadTableData();
-  }, [isAuthenticated, activeTab, year, grade, classSection, term, alStream]);
+  }, [isAuthenticated, activeTab, year, grade, classSection, term]);
 
   const handleAddRow = () => {
     setTableRows(prev => [...prev, createBlankRow()]);
@@ -646,7 +667,6 @@ const TeacherUploadPortal = () => {
       if (cleanedReportData.length === 0) {
         setReportError('ශිෂ්‍ය දත්ත හඳුනාගත නොහැකි විය. කරුණාකර "Result Entry" වෙතින් නැවත Save කරන්න.');
       } else {
-        // O/L Report: Consolidation into clean "කාණ්ඩය 1", "කාණ්ඩය 2", "කාණ්ඩය 3"
         if (category === 'ol') {
           const olCore = SUBJECT_CONFIG.ol.core;
           const b1List = SUBJECT_CONFIG.ol.basket1.map(s => s.toLowerCase().replace(/[^a-z0-9]/g, ''));
@@ -682,7 +702,6 @@ const TeacherUploadPortal = () => {
           setReportRows(enrichedData);
           setReportAnalytics(calculateAnalytics(consolidatedData, olSubjectCols));
         } else {
-          // Grade 6-9 (Junior) & A/L: Normal individual subject columns
           const sampleKeys = Object.keys(cleanedReportData[0]);
           const pureSubjectCols = sampleKeys.filter((k) => {
             const cleanK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -831,17 +850,19 @@ const TeacherUploadPortal = () => {
         </div>
         <div>
           <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '800', color: '#334155', marginBottom: '6px' }}>GRADE</label>
-          <select value={grade} onChange={(e) => setGrade(e.target.value)} style={inputControlStyle}>
+          <select value={grade} onChange={(e) => handleGradeChange(e.target.value)} style={inputControlStyle}>
             {['Grade 6', 'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Grade 13'].map((g) => (
               <option key={g} value={g} style={optionStyle}>{g}</option>
             ))}
           </select>
         </div>
         <div>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '800', color: '#334155', marginBottom: '6px' }}>SECTION</label>
+          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '800', color: '#334155', marginBottom: '6px' }}>
+            {category === 'al' ? 'CLASS / STREAM' : 'SECTION'}
+          </label>
           <select value={classSection} onChange={(e) => setClassSection(e.target.value)} style={inputControlStyle}>
-            {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((sec) => (
-              <option key={sec} value={sec} style={optionStyle}>Section {sec}</option>
+            {availableSections.map((sec) => (
+              <option key={sec} value={sec} style={optionStyle}>{getSectionLabel(grade, sec)}</option>
             ))}
           </select>
         </div>
@@ -853,18 +874,6 @@ const TeacherUploadPortal = () => {
             <option value="Term 3" style={optionStyle}>Term 3</option>
           </select>
         </div>
-        {category === 'al' && (
-          <div>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '800', color: '#334155', marginBottom: '6px' }}>A/L STREAM</label>
-            <select value={alStream} onChange={(e) => setAlStream(e.target.value)} style={inputControlStyle}>
-              <option value="maths" style={optionStyle}>Physical Science (Maths)</option>
-              <option value="bio" style={optionStyle}>Biological Science</option>
-              <option value="commerce" style={optionStyle}>Commerce</option>
-              <option value="arts" style={optionStyle}>Arts</option>
-              <option value="tech" style={optionStyle}>Technology</option>
-            </select>
-          </div>
-        )}
       </div>
 
       {/* TAB 1: DIRECT RESULT ENTRY & EDIT VIEW */}
@@ -1159,143 +1168,4 @@ const TeacherUploadPortal = () => {
                           {col}
                         </th>
                       ))}
-                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#0f172a', backgroundColor: '#f1f5f9', width: '70px', fontWeight: '800' }}>එකතුව</th>
-                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#0f172a', backgroundColor: '#f1f5f9', width: '70px', fontWeight: '800' }}>සාමාන්‍යය</th>
-                      <th style={{ padding: '10px 6px', border: '1px solid #cbd5e1', color: '#1d4ed8', backgroundColor: '#eff6ff', width: '65px', fontWeight: '900' }}>ස්ථානය</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredReportRows.map((row, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
-                          {row['Index No'] || row.IndexNo || row.AdmissionNo || row.Index || row.athulathankaya || '-'}
-                        </td>
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', textAlign: 'left', fontWeight: '600', color: '#0f172a' }}>
-                          {row['Student Name'] || row.StudentName || row.Name || row.nama || '-'}
-                        </td>
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontSize: '0.8rem', color: '#334155' }}>
-                          {row['DOB'] || row.dob || row.dateofbirth || row.birthday || '-'}
-                        </td>
-                        {reportSubjectColumns.map((col) => {
-                          const val = row[col];
-                          return (
-                            <td key={col} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '600', color: val === 'Ab' ? '#dc2626' : '#0f172a' }}>
-                              {val !== undefined && val !== null && String(val).trim() !== '' ? String(val) : '-'}
-                            </td>
-                          );
-                        })}
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', backgroundColor: '#f8fafc', color: '#0f172a' }}>
-                          {row.__total}
-                        </td>
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', backgroundColor: '#f8fafc', color: '#0f172a' }}>
-                          {row.__avg !== '-' ? `${row.__avg}%` : '-'}
-                        </td>
-                        <td style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '900', color: '#1d4ed8', backgroundColor: '#eff6ff' }}>
-                          {row.__rank}
-                        </td>
-                      </tr>
-                    ))}
-
-                    {/* Integrated Analytics Rows */}
-                    {Object.keys(reportAnalytics).length > 0 && (
-                      <>
-                        <tr style={{ height: '14px', backgroundColor: '#e2e8f0' }}>
-                          <td colSpan={3 + reportSubjectColumns.length + 3} style={{ border: '1px solid #cbd5e1', padding: 0 }}></td>
-                        </tr>
-
-                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#dc2626' }}>
-                            40ට අඩු
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', color: '#dc2626' }}>
-                              {reportAnalytics[c]?.below40 ?? 0}
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
-                        </tr>
-
-                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#16a34a' }}>
-                            40ට වැඩි
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '700', color: '#16a34a' }}>
-                              {reportAnalytics[c]?.above40 ?? 0}
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
-                        </tr>
-
-                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#fef2f2' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#dc2626' }}>
-                            40ට අඩු %
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#dc2626' }}>
-                              {reportAnalytics[c]?.below40Percent ?? '0.00'}%
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#fef2f2' }}></td>
-                        </tr>
-
-                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#f0fdf4' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#16a34a' }}>
-                            40ට වැඩි %
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#16a34a' }}>
-                              {reportAnalytics[c]?.above40Percent ?? '0.00'}%
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f0fdf4' }}></td>
-                        </tr>
-
-                        <tr style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#0f172a' }}>
-                            උපරිම ලකුණු
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
-                              {reportAnalytics[c]?.max ?? '0.00'}
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
-                        </tr>
-
-                        <tr style={{ backgroundColor: '#ffffff' }}>
-                          <td colSpan={3} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '800', border: '1px solid #cbd5e1', color: '#0f172a' }}>
-                            අවම ලකුණු
-                          </td>
-                          {reportSubjectColumns.map((c) => (
-                            <td key={c} style={{ padding: '8px 6px', border: '1px solid #cbd5e1', fontWeight: '800', color: '#0f172a' }}>
-                              {reportAnalytics[c]?.min ?? '0.00'}
-                            </td>
-                          ))}
-                          <td colSpan={3} style={{ border: '1px solid #cbd5e1', backgroundColor: '#f8fafc' }}></td>
-                        </tr>
-                      </>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '60px', paddingTop: '20px', fontSize: '0.85rem', color: '#334155', fontWeight: '600' }}>
-                <div>
-                  <p style={{ margin: '0 0 10px 0' }}>පන්තිභාර ගුරුභවතාගේ නම : ..............................................</p>
-                  <p style={{ margin: 0 }}>විදුහල්පතිතුමාගේ අත්සන : ..............................................</p>
-                </div>
-                <div>
-                  <p style={{ margin: '0 0 10px 0' }}>අත්සන : ..............................................</p>
-                  <p style={{ margin: 0 }}>දිනය : ..............................................</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default TeacherUploadPortal;
+                      <th style={{ padding: '10px 6px', border: '1
