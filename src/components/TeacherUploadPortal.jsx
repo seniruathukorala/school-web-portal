@@ -1312,7 +1312,6 @@ const TeacherUploadPortal = () => {
                       </tr>
                     ))}
 
-                    {/* Integrated Analytics Rows */}
                     {Object.keys(reportAnalytics).length > 0 && (
                       <>
                         <tr style={{ height: '14px', backgroundColor: '#e2e8f0' }}>
